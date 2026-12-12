@@ -33,17 +33,19 @@ jobs:
         cd myapp
         cordova platform add android
         
-        # INSTAL PLUGIN YANG DIBUTUHKAN
         cordova plugin add cordova-plugin-file
         cordova plugin add cordova-plugin-media-capture
-        # TAMBAHKAN PLUGIN SHARING INI
         cordova plugin add cordova-plugin-x-socialsharing
         
         rm -rf www/*
         cp ../index.html www/index.html
         
-        # TAMBAHKAN IZIN INTERNET & STORAGE
         sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n    <application/' platforms/android/app/src/main/AndroidManifest.xml
+
+    - name: Configure Gradle Mirror
+      run: |
+        mkdir -p ~/.gradle/init.d
+        cp init.gradle ~/.gradle/init.d/mirror.gradle
 
     - name: Build APK
       run: |
