@@ -3,7 +3,7 @@ name: Build APK from HTML
 on:
   push:
     branches: [ "main" ]
-  workflow_dispatch: # Memungkinkan menjalankan manual dari tab Actions
+  workflow_dispatch: # Memungkinkan Anda menjalankan proses build secara manual dari tab Actions
 
 jobs:
   build:
@@ -11,15 +11,15 @@ jobs:
 
     steps:
     - name: Checkout Source Code
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
 
     - name: Setup Node.js
-      uses: actions/setup-node@v3
+      uses: actions/setup-node@v4
       with:
         node-version: '18'
 
     - name: Setup Java JDK
-      uses: actions/setup-java@v3
+      uses: actions/setup-java@v4
       with:
         distribution: 'zulu'
         java-version: '17'
@@ -27,23 +27,30 @@ jobs:
     - name: Install Cordova
       run: npm install -g cordova
 
-    - name: Create Cordova Project
+    - name: Create Cordova Project & Add Plugins
       run: |
+        # 1. Buat proyek Cordova baru
         cordova create myapp com.example.gambaredit "Aplikasi Edit Gambar"
         cd myapp
-        # Tambahkan platform android
+        
+        # 2. Tambahkan platform Android
         cordova platform add android
         
-        # Hapus file template bawaan Cordova
+        # 3. Tambahkan Plugin untuk fitur Download/Simpan Gambar
+        cordova plugin add cordova-plugin-file
+        cordova plugin add cordova-plugin-diagnostic
+        cordova plugin add cordova-plugin-media-capture
+        
+        # 4. Hapus file HTML bawaan Cordova
         rm -rf www/*
         
-        # Copy file HTML kita ke folder www
+        # 5. Copy file index.html Anda dari root repositori ke folder www
         cp ../index.html www/index.html
 
     - name: Build APK
       run: |
         cd myapp
-        # Build versi debug (bisa diinstal di HP tapi tidak untuk Play Store)
+        # Build versi debug (APK bisa langsung diinstal di HP)
         cordova build android --debug
 
     - name: Upload APK Artifact
