@@ -36,6 +36,8 @@ jobs:
         # INSTAL PLUGIN YANG DIBUTUHKAN
         cordova plugin add cordova-plugin-file
         cordova plugin add cordova-plugin-media-capture
+        # TAMBAHKAN PLUGIN SHARING INI
+        cordova plugin add cordova-plugin-x-socialsharing
         
         rm -rf www/*
         cp ../index.html www/index.html
