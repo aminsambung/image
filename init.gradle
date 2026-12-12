@@ -1,0 +1,12 @@
+allprojects {
+    buildscript {
+        repositories {
+            maven { url 'https://maven.google.com' }
+            mavenCentral()
+        }
+    }
+    repositories {
+        maven { url 'https://maven.google.com' }
+        mavenCentral()
+    }
+}
