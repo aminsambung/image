@@ -667,9 +667,20 @@
                             fileEntry.createWriter(function(fileWriter) {
                                 fileWriter.onwriteend = function() {
                                     alert("Berhasil disimpan ke Galeri (Folder Pictures)!");
-                                    if (window.cordova.plugins.MediaScanner) {
-                                        cordova.plugins.MediaScanner.scan(fileEntry.nativeURL, function(){}, function(){});
-                                    }
+                                    // Cek berlapis untuk memastikan plugin benar-benar ada
+if (window.cordova && window.cordova.plugins && window.cordova.plugins.MediaScanner) {
+    try {
+        cordova.plugins.MediaScanner.scan(fileEntry.nativeURL, 
+            function(msg){ console.log("Galeri disegarkan: " + msg); }, 
+            function(err){ console.log("Gagal segarkan galeri: " + err); }
+        );
+    } catch (e) {
+        console.log("MediaScanner error: " + e.message);
+    }
+} else {
+    // Jika plugin tidak ada, abaikan saja, jangan error
+    console.log("Plugin MediaScanner tidak terinstal, gambar tetap tersimpan.");
+}
                                     btnDownload.innerHTML = originalText;
                                     btnDownload.disabled = false;
                                 };
