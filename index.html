@@ -281,7 +281,7 @@
 
     <!-- ================= JAVASCRIPT LOGIC ================= -->
     <script>
-        // Debugging
+        // Debugging Error
         window.onerror = function(msg, url, lineNo, columnNo, error) {
             alert("Error JavaScript: " + msg + "\nBaris: " + lineNo);
             return false;
@@ -645,14 +645,13 @@
             }
         });
 
-        // --- FUNGSI PENYIMPANAN GAMBAR (DOWNLOAD) ---
+        // --- FUNGSI PENYIMPANAN GAMBAR (DOWNLOAD + SHARE) ---
         btnDownload.addEventListener('click', function() {
             const dataUrl = this.getAttribute('data-url');
             const filename = this.getAttribute('data-filename') || 'hasil_edit.png';
             
             if (!dataUrl) return alert('Tidak ada gambar untuk diunduh.');
 
-            // Tampilkan loading
             const originalText = this.innerHTML;
             this.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
             this.disabled = true;
@@ -660,55 +659,54 @@
             if (window.cordova) {
                 const base64Data = dataUrl.split(',')[1];
                 
-                // Menyimpan ke folder Pictures
-                window.resolveLocalFileSystemURL(cordova.file.externalRootDirectory, function(rootDir) {
-                    rootDir.getDirectory('Pictures', { create: true }, function(picturesDir) {
-                        picturesDir.getFile(filename, { create: true }, function(fileEntry) {
-                            fileEntry.createWriter(function(fileWriter) {
-                                fileWriter.onwriteend = function() {
-                                    alert("Berhasil disimpan ke Galeri (Folder Pictures)!");
-                                    // Cek berlapis untuk memastikan plugin benar-benar ada
-if (window.cordova && window.cordova.plugins && window.cordova.plugins.MediaScanner) {
-    try {
-        cordova.plugins.MediaScanner.scan(fileEntry.nativeURL, 
-            function(msg){ console.log("Galeri disegarkan: " + msg); }, 
-            function(err){ console.log("Gagal segarkan galeri: " + err); }
-        );
-    } catch (e) {
-        console.log("MediaScanner error: " + e.message);
-    }
-} else {
-    // Jika plugin tidak ada, abaikan saja, jangan error
-    console.log("Plugin MediaScanner tidak terinstal, gambar tetap tersimpan.");
-}
+                // Menyimpan ke folder Data Aplikasi (Aman)
+                window.resolveLocalFileSystemURL(cordova.file.dataDirectory, function(dirEntry) {
+                    dirEntry.getFile(filename, { create: true }, function(fileEntry) {
+                        fileEntry.createWriter(function(fileWriter) {
+                            fileWriter.onwriteend = function() {
+                                // Setelah berhasil, buka menu Share/Simpan
+                                if (window.plugins && window.plugins.socialsharing) {
+                                    window.plugins.socialsharing.share(
+                                        'Simpan gambar ke galeri', 
+                                        null, 
+                                        fileEntry.nativeURL, 
+                                        null,
+                                        function() { // Sukses
+                                            btnDownload.innerHTML = originalText;
+                                            btnDownload.disabled = false;
+                                        },
+                                        function(err) { // Gagal
+                                            alert("Gagal membuka menu simpan: " + err);
+                                            btnDownload.innerHTML = originalText;
+                                            btnDownload.disabled = false;
+                                        }
+                                    );
+                                } else {
+                                    alert("Gambar berhasil disimpan, tetapi menu Share tidak tersedia.");
                                     btnDownload.innerHTML = originalText;
                                     btnDownload.disabled = false;
-                                };
-                                fileWriter.onerror = function(e) {
-                                    alert("Gagal menyimpan gambar: " + e.toString());
-                                    btnDownload.innerHTML = originalText;
-                                    btnDownload.disabled = false;
-                                };
-                                
-                                const byteCharacters = atob(base64Data);
-                                const byteNumbers = new Array(byteCharacters.length);
-                                for (let i = 0; i < byteCharacters.length; i++) {
-                                    byteNumbers[i] = byteCharacters.charCodeAt(i);
                                 }
-                                const byteArray = new Uint8Array(byteNumbers);
-                                const blob = new Blob([byteArray], {type: "image/png"});
-                                
-                                fileWriter.write(blob);
-                            });
-                        }, function(error) {
-                            alert("Gagal membuat file: " + error.code);
-                            btnDownload.innerHTML = originalText;
-                            btnDownload.disabled = false;
+                            };
+                            fileWriter.onerror = function(e) {
+                                alert("Gagal menyimpan gambar: " + e.toString());
+                                btnDownload.innerHTML = originalText;
+                                btnDownload.disabled = false;
+                            };
+                            
+                            const byteCharacters = atob(base64Data);
+                            const byteNumbers = new Array(byteCharacters.length);
+                            for (let i = 0; i < byteCharacters.length; i++) {
+                                byteNumbers[i] = byteCharacters.charCodeAt(i);
+                            }
+                            const byteArray = new Uint8Array(byteNumbers);
+                            const blob = new Blob([byteArray], {type: "image/png"});
+                            
+                            fileWriter.write(blob);
                         });
                     }, function(error) {
-                         alert("Gagal mengakses folder Pictures: " + error.code);
-                         btnDownload.innerHTML = originalText;
-                         btnDownload.disabled = false;
+                        alert("Gagal membuat file: " + error.code);
+                        btnDownload.innerHTML = originalText;
+                        btnDownload.disabled = false;
                     });
                 }, function(error) {
                     alert("Gagal mengakses penyimpanan: " + error.code);
@@ -717,7 +715,7 @@ if (window.cordova && window.cordova.plugins && window.cordova.plugins.MediaScan
                 });
 
             } else {
-                // Jika di browser biasa
+                // Mode Browser
                 const a = document.createElement('a');
                 a.href = dataUrl;
                 a.download = filename;
