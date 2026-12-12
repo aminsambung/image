@@ -19,7 +19,7 @@
             background-image: radial-gradient(#d1d5db 1px, transparent 1px);
             background-size: 24px 24px;
             padding-bottom: 40px;
-            -webkit-tap-highlight-color: transparent; /* Hilangkan highlight biru saat di-tap di HP */
+            -webkit-tap-highlight-color: transparent;
         }
         .drop-zone {
             border: 2px dashed #cbd5e1;
@@ -268,7 +268,7 @@
                         </div>
                     </div>
 
-                    <!-- TOMBOL AKSI (Diubah menjadi Button, bukan a href) -->
+                    <!-- TOMBOL AKSI -->
                     <button id="btn-download" class="hidden mt-6 w-full bg-[#4caf50] text-white font-semibold py-3 rounded-xl hover:bg-green-600 transition-colors flex items-center justify-center gap-2">
                         <i class="fa-solid fa-download"></i> Unduh Hasil
                     </button>
@@ -281,6 +281,15 @@
 
     <!-- ================= JAVASCRIPT LOGIC ================= -->
     <script>
+        // Variabel Global untuk mendeteksi apakah aplikasi berjalan di Cordova (Android) atau Browser
+        let isCordovaReady = false;
+        
+        // Fungsi ini HANYA akan berjalan jika dibuka lewat APK Android
+        document.addEventListener('deviceready', function() {
+            isCordovaReady = true;
+            console.log("Cordova siap digunakan!");
+        }, false);
+
         // ================= SISTEM LOGIN =================
         const loginPage = document.getElementById('login-page');
         const appPage = document.getElementById('app-page');
@@ -371,7 +380,7 @@
         const canvas = document.getElementById('preview-canvas');
         const ctx = canvas.getContext('2d');
         const infoSize = document.getElementById('info-size');
-        const btnDownload = document.getElementById('btn-download'); // Ini sekarang <button>
+        const btnDownload = document.getElementById('btn-download');
 
         const inputWidth = document.getElementById('input-width');
         const inputHeight = document.getElementById('input-height');
@@ -566,7 +575,6 @@
 
             infoSize.textContent = formatBytes(sizeInBytes);
             
-            // Simpan URL ke atribut data-url pada tombol (bukan href lagi)
             btnDownload.setAttribute('data-url', dataUrl);
             btnDownload.setAttribute('data-filename', `hasil_${activeTab}.${ext}`);
             btnDownload.classList.remove('hidden');
@@ -615,7 +623,6 @@
                         ctx.clearRect(0, 0, canvas.width, canvas.height);
                         ctx.drawImage(resultImg, 0, 0);
                         
-                        // Update tombol download dengan data URL dari Canvas yang baru
                         const newDataUrl = canvas.toDataURL('image/png');
                         btnDownload.setAttribute('data-url', newDataUrl);
                         btnDownload.setAttribute('data-filename', 'hasil_hapus_bg.png');
@@ -640,20 +647,57 @@
             
             if (!dataUrl) return alert('Tidak ada gambar untuk diunduh.');
 
-            // Cek apakah aplikasi berjalan di dalam Cordova (Android)
+            // Tampilkan loading kecil di tombol
+            const originalText = this.innerHTML;
+            this.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+            this.disabled = true;
+
+            // Cek apakah berjalan di Cordova (Android)
             if (window.cordova) {
                 const base64Data = dataUrl.split(',')[1];
                 
-                // Minta izin penyimpanan
-                cordova.plugins.diagnostic.requestExternalStorageAuthorization(function(status){
-                    if(status === cordova.plugins.diagnostic.permissionStatus.GRANTED || status === cordova.plugins.diagnostic.permissionStatus.NOT_REQUESTED){
-                        saveFileToDevice(base64Data, filename);
-                    } else {
-                        alert("Izin penyimpanan ditolak. Aplikasi tidak bisa menyimpan gambar ke Galeri.");
-                    }
-                }, function(error){
-                    // Jika plugin diagnostic error, coba langsung simpan
-                    saveFileToDevice(base64Data, filename);
+                // Kita coba langsung simpan ke folder Download publik tanpa plugin diagnostic
+                // (Menggunakan cordova-plugin-file)
+                window.resolveLocalFileSystemURL('file:///storage/emulated/0/Download/', function(dirEntry) {
+                    dirEntry.getFile(filename, { create: true }, function(fileEntry) {
+                        fileEntry.createWriter(function(fileWriter) {
+                            fileWriter.onwriteend = function() {
+                                alert("Gambar berhasil disimpan di folder Download HP!");
+                                
+                                // Segarkan galeri
+                                if (window.cordova.plugins.MediaScanner) {
+                                    cordova.plugins.MediaScanner.scan(fileEntry.nativeURL, function(){}, function(){});
+                                }
+                                
+                                // Kembalikan tombol
+                                btnDownload.innerHTML = originalText;
+                                btnDownload.disabled = false;
+                            };
+                            fileWriter.onerror = function(e) {
+                                alert("Gagal menyimpan gambar: " + e.toString());
+                                btnDownload.innerHTML = originalText;
+                                btnDownload.disabled = false;
+                            };
+                            
+                            const byteCharacters = atob(base64Data);
+                            const byteNumbers = new Array(byteCharacters.length);
+                            for (let i = 0; i < byteCharacters.length; i++) {
+                                byteNumbers[i] = byteCharacters.charCodeAt(i);
+                            }
+                            const byteArray = new Uint8Array(byteNumbers);
+                            const blob = new Blob([byteArray], {type: "image/png"});
+                            
+                            fileWriter.write(blob);
+                        });
+                    }, function(error) {
+                        alert("Gagal membuat file: " + error.code);
+                        btnDownload.innerHTML = originalText;
+                        btnDownload.disabled = false;
+                    });
+                }, function(error) {
+                    alert("Gagal mengakses folder Download: " + error.code + ". Pastikan izin penyimpanan aktif.");
+                    btnDownload.innerHTML = originalText;
+                    btnDownload.disabled = false;
                 });
 
             } else {
@@ -664,47 +708,12 @@
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
+                
+                // Kembalikan tombol
+                btnDownload.innerHTML = originalText;
+                btnDownload.disabled = false;
             }
         });
-
-        function saveFileToDevice(base64Data, filename) {
-            // Simpan ke folder khusus aplikasi (tidak perlu izin rumit di Android baru)
-            window.resolveLocalFileSystemURL(cordova.file.externalDataDirectory, function(dirEntry) {
-                dirEntry.getFile(filename, { create: true }, function(fileEntry) {
-                    fileEntry.createWriter(function(fileWriter) {
-                        fileWriter.onwriteend = function() {
-                            alert("Gambar berhasil disimpan ke penyimpanan HP!");
-                            
-                            // Pindai agar muncul di Galeri
-                            if (window.cordova.plugins.MediaScanner) {
-                                cordova.plugins.MediaScanner.scan(fileEntry.nativeURL, 
-                                    function(){ console.log('Media scan sukses'); }, 
-                                    function(err){ console.log('Media scan gagal', err); }
-                                );
-                            }
-                        };
-                        fileWriter.onerror = function(e) {
-                            alert("Gagal menyimpan gambar: " + e.toString());
-                        };
-                        
-                        // Konversi Base64 ke Blob
-                        const byteCharacters = atob(base64Data);
-                        const byteNumbers = new Array(byteCharacters.length);
-                        for (let i = 0; i < byteCharacters.length; i++) {
-                            byteNumbers[i] = byteCharacters.charCodeAt(i);
-                        }
-                        const byteArray = new Uint8Array(byteNumbers);
-                        const blob = new Blob([byteArray], {type: "image/png"});
-                        
-                        fileWriter.write(blob);
-                    });
-                }, function(error) {
-                    alert("Gagal membuat file: " + error.code);
-                });
-            }, function(error) {
-                alert("Gagal mengakses penyimpanan: " + error.code);
-            });
-        }
 
         // --- EVENT LISTENERS INPUT ---
         document.getElementById('btn-pilih').addEventListener('click', () => { pendingTab = null; fileInput.click(); });
@@ -736,4 +745,4 @@
 
     </script>
 </body>
-    </html>
+</html>
