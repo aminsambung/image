@@ -3,7 +3,7 @@ name: Build APK from HTML
 on:
   push:
     branches: [ "main" ]
-  workflow_dispatch: # Memungkinkan menjalankan build manual dari tab Actions
+  workflow_dispatch:
 
 jobs:
   build:
@@ -29,30 +29,23 @@ jobs:
 
     - name: Create Cordova Project & Add Plugins
       run: |
-        # 1. Buat proyek Cordova baru
         cordova create myapp com.example.gambaredit "Aplikasi Edit Gambar"
         cd myapp
-        
-        # 2. Tambahkan platform Android
         cordova platform add android
         
-        # 3. Tambahkan Plugin HANYA yang diperlukan (Tanpa plugin diagnostic yang error)
+        # INSTAL PLUGIN YANG DIBUTUHKAN
         cordova plugin add cordova-plugin-file
         cordova plugin add cordova-plugin-media-capture
         
-        # 4. Hapus file HTML bawaan Cordova
         rm -rf www/*
-        
-        # 5. Copy file index.html Anda dari root repositori ke folder www
         cp ../index.html www/index.html
         
-        # 6. Tambahkan izin Internet & Penyimpanan secara otomatis ke AndroidManifest.xml
+        # TAMBAHKAN IZIN INTERNET & STORAGE
         sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n    <application/' platforms/android/app/src/main/AndroidManifest.xml
 
     - name: Build APK
       run: |
         cd myapp
-        # Build versi debug
         cordova build android --debug
 
     - name: Upload APK Artifact
