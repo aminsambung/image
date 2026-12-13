@@ -592,58 +592,83 @@
             return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
         }
 
-        // --- FITUR HAPUS BG ---
-        const btnProsesRemoveBg = document.getElementById('btn-proses-removebg');
-        const removeBgLoading = document.getElementById('removebg-loading');
+        // --- FITUR HAPUS BG (DIPERKUAT UNTUK ANDROID) ---
+            const btnProsesRemoveBg = document.getElementById('btn-proses-removebg');
+            const removeBgLoading = document.getElementById('removebg-loading');
 
-        btnProsesRemoveBg.addEventListener('click', async () => {
-            if (!currentImage) return alert('Unggah gambar dulu.');
-            const apiKey = localStorage.getItem('poof_api_key');
-            if (!apiKey) return showLogin();
+            btnProsesRemoveBg.addEventListener('click', async () => {
+                if (!currentImage) return alert('Unggah gambar dulu.');
+    
+                // Cek apakah API Key ada
+                const apiKey = localStorage.getItem('poof_api_key');
+                if (!apiKey) {
+                    alert('Sesi API Key hilang. Silakan Logout dan Login kembali.');
+                    return showLogin();
+                }
 
-            btnProsesRemoveBg.disabled = true;
-            removeBgLoading.classList.remove('hidden');
+                // Tampilkan Loading
+                btnProsesRemoveBg.disabled = true;
+                btnProsesRemoveBg.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
+                removeBgLoading.classList.remove('hidden');
 
-            try {
-                canvas.toBlob(async (blob) => {
-                    const formData = new FormData();
-                    formData.append('file', blob, 'image.png');
-
-                    const response = await fetch('https://api.poof.bg/v1/remove', {
-                        method: 'POST',
-                        headers: { 'x-api-key': apiKey },
-                        body: formData
+                try {
+                    // Konversi Canvas ke Blob dengan Promise (lebih stabil di Android)
+                    const blob = await new Promise((resolve, reject) => {
+                        try {
+                            canvas.toBlob((b) => {
+                                if (b) resolve(b);
+                                else reject(new Error("Gagal membuat gambar (Blob kosong)"));
+                            }, 'image/png');
+                        } catch (e) {
+                            reject(e);
+                        }
                     });
 
-                    if (response.status === 402) throw new Error('Kuota API Key habis. Silakan Logout dan ganti key.');
-                    if (!response.ok) throw new Error('Gagal memproses gambar.');
+        const formData = new FormData();
+        formData.append('file', blob, 'image.png');
 
-                    const imageBlob = await response.blob();
-                    const imageUrl = URL.createObjectURL(imageBlob);
-                    
-                    const resultImg = new Image();
-                    resultImg.onload = () => {
-                        canvas.width = resultImg.width;
-                        canvas.height = resultImg.height;
-                        ctx.clearRect(0, 0, canvas.width, canvas.height);
-                        ctx.drawImage(resultImg, 0, 0);
-                        
-                        const newDataUrl = canvas.toDataURL('image/png');
-                        btnDownload.setAttribute('data-url', newDataUrl);
-                        btnDownload.setAttribute('data-filename', 'hasil_hapus_bg.png');
-                        btnDownload.classList.remove('hidden');
-                        
+        // Tembak API Poof.bg
+        const response = await fetch('https://api.poof.bg/v1/remove', {
+            method: 'POST',
+            headers: { 'x-api-key': apiKey },
+            body: formData
+        });
+
+        if (response.status === 402) throw new Error('Kuota API Key habis. Silakan Logout dan ganti key.');
+        if (!response.ok) throw new Error('Server menolak permintaan (Error ' + response.status + ')');
+
+        // Terima hasil gambar
+        const imageBlob = await response.blob();
+        const imageUrl = URL.createObjectURL(imageBlob);
+        
+        const resultImg = new Image();
+        resultImg.onload = () => {
+            // Render hasil ke canvas
+            canvas.width = resultImg.width;
+            canvas.height = resultImg.height;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(resultImg, 0, 0);
+            
+            // Update tombol download
+            const newDataUrl = canvas.toDataURL('image/png');
+            btnDownload.setAttribute('data-url', newDataUrl);
+            btnDownload.setAttribute('data-filename', 'hasil_hapus_bg.png');
+            btnDownload.classList.remove('hidden');
+            
                         infoSize.textContent = formatBytes(imageBlob.size);
                     };
                     resultImg.src = imageUrl;
-                }, 'image/png');
-            } catch (error) {
-                alert('Error: ' + error.message);
-            } finally {
-                btnProsesRemoveBg.disabled = false;
-                removeBgLoading.classList.add('hidden');
-            }
-        });
+
+                } catch (error) {
+                    // Tampilkan error yang jelas di layar HP
+                    alert('Gagal Hapus BG: ' + error.message);
+                } finally {
+                    // Kembalikan tombol ke semula
+                    btnProsesRemoveBg.disabled = false;
+                    btnProsesRemoveBg.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Hapus Background Sekarang';
+                    removeBgLoading.classList.add('hidden');
+                }
+            });
 
         // --- FUNGSI PENYIMPANAN GAMBAR (DOWNLOAD + SHARE) ---
         btnDownload.addEventListener('click', function() {
