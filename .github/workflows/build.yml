@@ -29,18 +29,27 @@ jobs:
 
     - name: Create Cordova Project & Add Plugins
       run: |
+        # 1. Buat Proyek
         cordova create myapp com.example.gambaredit "Aplikasi Edit Gambar"
         cd myapp
         cordova platform add android
         
+        # 2. Tambahkan Plugin Penting
         cordova plugin add cordova-plugin-file
         cordova plugin add cordova-plugin-media-capture
         cordova plugin add cordova-plugin-x-socialsharing
+        cordova plugin add cordova-plugin-whitelist
         
+        # 3. Copy file HTML
         rm -rf www/*
         cp ../index.html www/index.html
         
-        sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n    <application/' platforms/android/app/src/main/AndroidManifest.xml
+        # 4. Tambahkan Izin di AndroidManifest.xml
+        sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" \/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n    <application/' platforms/android/app/src/main/AndroidManifest.xml
+        
+        # 5. Izinkan akses internet di config.xml (Sangat Penting!)
+        # Menambahkan aturan agar WebView bisa mengakses api.poof.bg
+        sed -i 's|</widget>|<allow-navigation href="*" />\n    <allow-intent href="*" />\n    <access origin="*" />\n</widget>|' config.xml
 
     - name: Configure Gradle Mirror
       run: |
