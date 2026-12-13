@@ -331,12 +331,61 @@
         }
 
         btnLogin.addEventListener('click', async () => {
-            const apiKey = loginApiKeyInput.value.trim();
-            if (!apiKey) {
-                loginError.textContent = "API Key tidak boleh kosong!";
-                loginError.classList.remove('hidden');
-                return;
-            }
+             const provider = document.getElementById('login-provider').value;
+             const apiKey = loginApiKeyInput.value.trim();
+    
+             if (!apiKey) {
+        loginError.textContent = "API Key tidak boleh kosong!";
+        loginError.classList.remove('hidden');
+        return;
+        }
+
+        btnLogin.disabled = true;
+        loginText.textContent = "Memvalidasi...";
+        loginSpinner.classList.remove('hidden');
+        loginError.classList.add('hidden');
+
+    try {
+        let isValid = false;
+
+        if (provider === 'poof') {
+            // Validasi ke Poof
+            const response = await fetch('https://api.poof.bg/v1/remove', {
+                method: 'POST',
+                headers: { 'x-api-key': apiKey, 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ 'url': 'https://poof.bg/images/examples/product.jpg' })
+            });
+            if (response.status === 401 || response.status === 403) throw new Error('API Key Poof.bg tidak valid.');
+            if (response.status === 402) throw new Error('Kuota Poof.bg habis.');
+            isValid = true;
+        } 
+        else if (provider === 'clearbackdrop') {
+            // Validasi ke ClearBackdrop (Kita kirim request ringan)
+            // Catatan: ClearBackdrop tidak punya URL cek khusus, jadi kita asumsikan formatnya benar 
+            // atau kita coba kirim request dummy. Jika error 401, berarti key salah.
+            const response = await fetch('https://clearbackdrop.com/api/v1/remove-background', {
+                method: 'POST',
+                headers: { 'X-API-Key': apiKey },
+                // Kita tidak kirim file, hanya cek respon header
+            });
+            if (response.status === 401) throw new Error('API Key ClearBackdrop tidak valid.');
+            isValid = true;
+        }
+
+        if (isValid) {
+            localStorage.setItem('app_provider', provider);
+            localStorage.setItem('app_api_key', apiKey);
+            showApp(apiKey);
+        }
+    } catch (error) {
+        loginError.textContent = "Gagal: " + error.message;
+        loginError.classList.remove('hidden');
+    } finally {
+        btnLogin.disabled = false;
+        loginText.textContent = "Masuk Aplikasi";
+        loginSpinner.classList.add('hidden');
+    }
+});
 
             btnLogin.disabled = true;
             loginText.textContent = "Memvalidasi...";
