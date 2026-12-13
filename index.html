@@ -62,10 +62,17 @@
                 </div>
 
                 <div class="space-y-4">
-                    <div>
-                        <label class="text-sm font-semibold text-gray-700">API Key</label>
-                        <input type="password" id="login-api-key" placeholder="pk_xxxxxxxxxxxxxxxx" class="w-full mt-1 border border-gray-300 rounded-xl p-3 text-sm focus:ring-blue-500 focus:border-blue-500">
-                    </div>
+                   <div>
+                       <label class="text-sm font-semibold text-gray-700 mb-1 block">Pilih Layanan</label>
+                       <select id="login-provider" class="w-full border border-gray-300 rounded-xl p-3 text-sm focus:ring-blue-500 focus:border-blue-500">
+                           <option value="poof">Poof.bg (100 Kredit/bulan)</option>
+                           <option value="clearbackdrop">ClearBackdrop (80 Gambar/hari)</option>
+                       </select>
+                   </div>
+                   <div>
+                       <label class="text-sm font-semibold text-gray-700">API Key</label>
+                       <input type="password" id="login-api-key" placeholder="Masukkan API Key..." class="w-full mt-1 border border-gray-300 rounded-xl p-3 text-sm focus:ring-blue-500 focus:border-blue-500">
+                   </div>
                     
                     <button id="btn-login" class="w-full bg-[#2d7ff9] text-white font-bold py-3.5 rounded-xl hover:bg-blue-600 transition-colors flex justify-center items-center shadow-lg shadow-blue-200">
                         <span id="login-text">Masuk Aplikasi</span>
