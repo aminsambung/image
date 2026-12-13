@@ -34,7 +34,7 @@ jobs:
         cd myapp
         cordova platform add android
         
-        # 2. Tambahkan Plugin (Tanpa Whitelist, karena sudah bawaan)
+        # 2. Tambahkan Plugin
         cordova plugin add cordova-plugin-file
         cordova plugin add cordova-plugin-media-capture
         cordova plugin add cordova-plugin-x-socialsharing
@@ -46,13 +46,12 @@ jobs:
         # 4. Tambahkan Izin di AndroidManifest.xml
         sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" \/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" \/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" \/>\n    <application/' platforms/android/app/src/main/AndroidManifest.xml
         
-        # 5. Izinkan akses internet di config.xml (Untuk API)
+        # 5. Izinkan akses internet di config.xml
         sed -i 's|</widget>|<allow-navigation href="*" />\n    <allow-intent href="*" />\n    <access origin="*" />\n</widget>|' config.xml
-
-    - name: Configure Gradle Mirror
-      run: |
-        mkdir -p ~/.gradle/init.d
-        cp init.gradle ~/.gradle/init.d/mirror.gradle
+        
+        # 6. SUNTIKKAN MIRROR GOOGLE KE ROOT BUILD.GRADLE (Solusi Error 429)
+        sed -i 's/repositories {/repositories {\n        maven { url "https:\/\/maven.google.com" }\n        mavenCentral()/' platforms/android/build.gradle
+        sed -i 's/repositories {/repositories {\n        maven { url "https:\/\/maven.google.com" }\n        mavenCentral()/' platforms/android/app/build.gradle
 
     - name: Build APK
       run: |
